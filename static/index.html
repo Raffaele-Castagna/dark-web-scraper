@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dark Web AI Scraper</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <div class="container">
+        <h1>DARK WEB AI SCRAPER</h1>
+        <div class="search-box">
+            <select id="model-select"
+                style="padding: 15px; background: #1a1a1a; color: #fff; border: 1px solid #00ff41; margin-right: 10px; outline: none;">
+                <option value="gemini">Google Gemini (Free Tier)</option>
+                <option value="openai">OpenAI (GPT-3.5)</option>
+            </select>
+            <input type="text" id="query" placeholder="Enter search term (e.g. 'credentials', 'database')...">
+            <button onclick="performSearch()">SCAN</button>
+        </div>
+        <div id="status" style="text-align: center; margin-bottom: 20px; color: #888;"></div>
+        <div id="actions" style="text-align: center; margin-bottom: 20px; display: none;">
+            <button onclick="downloadReport()" class="action-btn">DOWNLOAD INTELLIGENCE REPORT</button>
+        </div>
+        <div id="results"></div>
+    </div>
+
+    <script>
+        let currentData = [];
+
+        async function performSearch() {
+            const query = document.getElementById('query').value;
+            const model = document.getElementById('model-select').value;
+            const resultsDiv = document.getElementById('results');
+            const statusDiv = document.getElementById('status');
+            const actionsDiv = document.getElementById('actions');
+
+            if (!query) return;
+
+            resultsDiv.innerHTML = '';
+            actionsDiv.style.display = 'none';
+            statusDiv.innerText = 'Initializing Tor circuit... Scanning... (This may take 10-30s)';
+
+            try {
+                const response = await fetch(`/search?q=${encodeURIComponent(query)}&model=${model}`);
+                const data = await response.json();
+                currentData = data.results || [];
+
+                statusDiv.innerText = '';
+
+                if (currentData.length > 0) {
+                    actionsDiv.style.display = 'block';
+                    currentData.forEach(item => {
+                        const card = document.createElement('div');
+                        card.className = 'result-card';
+                        card.innerHTML = `
+                            <div class="result-header">
+                                <span class="vendor">${item.vendor}</span>
+                                <span class="price">${item.price}</span>
+                            </div>
+                            <div class="item-title">${item.item}</div>
+                            <div class="summary">${item.summary}</div>
+                            <div class="meta">
+                                <span>Origin: ${item.origin} | Risk: ${item.risk_score}</span>
+                                <div>
+                                    <button class="copy-btn" onclick="copyToClipboard('${item.url}')">COPY LINK</button>
+                                    <a href="${item.url}" target="_blank" style="color: var(--neon-blue); text-decoration: none; margin-left: 10px; font-size: 0.8rem;">OPEN</a>
+                                </div>
+                            </div>
+                        `;
+                        resultsDiv.appendChild(card);
+                    });
+                } else {
+                    resultsDiv.innerHTML = '<p style="text-align:center">No results found.</p>';
+                }
+            } catch (error) {
+                console.error(error);
+                statusDiv.innerText = 'Error connecting to backend.';
+            }
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                alert("Link copied to clipboard!");
+            }, (err) => {
+                console.error('Could not copy text: ', err);
+            });
+        }
+
+        function downloadReport() {
+            if (!currentData.length) return;
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentData, null, 2));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "dark_web_intel_report.json");
+            document.body.appendChild(downloadAnchorNode); // required for firefox
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+    </script>
+</body>
+
+</html>

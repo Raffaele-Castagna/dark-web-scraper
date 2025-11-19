@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  tor-proxy:
+    image: osminogin/tor-simple
+    ports:
+      - "9050:9050"
+    restart: always
+
+  scraper-app:
+    build: .
+    ports:
+      - "8000:8000"
+    depends_on:
+      - tor-proxy
+    environment:
+      - TOR_PROXY_URL=socks5h://tor-proxy:9050
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+    volumes:
+      - .:/app
